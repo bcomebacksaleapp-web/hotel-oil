@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5a8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="เบิกโรงแรม">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>เบิกค่าโรงแรม · น้ำมัน</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">เบิกค่าโรงแรม · น้ำมัน <small id="who"></small></div>
+  <div class="period">
+    <button class="nav" id="prev" aria-label="เดือนก่อน">‹</button>
+    <div class="ptext"><b id="pname"></b><span id="prange"></span></div>
+    <button class="nav" id="next" aria-label="เดือนถัดไป">›</button>
+  </div>
+  <nav class="tabs">
+    <button data-tab="log" class="on">รายการเบิก</button>
+    <button data-tab="fuel">บัญชีน้ำมัน</button>
+    <button data-tab="chart">กราฟ</button>
+    <button data-tab="sum">สรุป & Export</button>
+    <button data-tab="set">ตั้งค่า</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-log">
+    <div class="strip" id="strip"></div>
+    <div class="toolbar">
+      <div class="addrow">
+        <button class="primary" data-add="hotel">+ ค่าห้องพัก</button>
+        <button class="ghost" data-add="car">+ ค่าเดินทาง</button>
+        <button class="ghost" data-add="fuel">+ น้ำมัน</button>
+      </div>
+      <div class="filter" id="filter">
+        <button data-f="all" class="on">ทั้งหมด</button>
+        <button data-f="todo">ยังไม่ส่ง</button>
+        <button data-f="sent">รอรับเงิน</button>
+        <button data-f="paid">ได้รับแล้ว</button>
+      </div>
+    </div>
+    <div id="list" class="list"></div>
+    <div class="bulk" id="bulk" hidden>
+      <span id="bulkN"></span>
+      <button id="bulkSent" class="ghost">ส่งเบิกวันนี้</button>
+      <button id="bulkPaid" class="primary">ได้รับเงินวันนี้</button>
+      <button id="bulkClear" class="x" aria-label="ยกเลิกเลือก">×</button>
+    </div>
+  </section>
+
+  <section id="tab-fuel" hidden>
+    <div class="strip s3" id="fstrip"></div>
+    <div class="card form">
+      <h3>เพิ่มรายการ</h3>
+      <div class="seg" id="fdir">
+        <button type="button" data-d="-1" class="on">− เติมน้ำมัน / จ่าย</button>
+        <button type="button" data-d="1">+ ได้รับเงินเบิก</button>
+      </div>
+      <div class="row3">
+        <label>วันที่<input type="date" id="fDate"></label>
+        <label>จำนวนเงิน<input type="number" inputmode="decimal" min="0" id="fAmt"></label>
+        <label>หมายเหตุ<input id="fNote" placeholder="เช่น ปตท. บางนา"></label>
+      </div>
+      <button type="button" class="primary" id="fAdd">บันทึก</button>
+      <p class="hint">ยอดคงเหลือ = เงินเบิกค่าเดินทางที่ได้รับ − ค่าน้ำมันที่จ่ายจริง (แท็บ “Data” ในไฟล์เดิม) · ค่าเดินทางที่กด “ได้รับเงิน” จะเข้ามาเป็นรายการ + ให้อัตโนมัติ</p>
+    </div>
+    <div id="flist" class="flist"></div>
+  </section>
+
+  <section id="tab-chart" hidden>
+    <div class="strip" id="cstrip"></div>
+    <div class="card chartcard">
+      <div class="chead"><h3 id="ctitle">ค่าใช้จ่ายรายเดือน</h3>
+        <div class="cctl">
+          <div class="seg small" id="ckind"><button data-k="bar" class="on">▮ แท่ง</button><button data-k="line">╱ เส้น</button></div>
+          <div class="seg small" id="cmode"><button data-c="type" class="on">แยกประเภท</button><button data-c="status">แยกสถานะ</button></div>
+        </div></div>
+      <div class="legend" id="clegend"></div>
+      <div class="chartwrap" id="chart"></div>
+      <div class="ctip" id="ctip" hidden></div>
+    </div>
+    <div class="card"><h3>ตารางข้อมูล</h3><div class="tablewrap" id="ctable"></div></div>
+  </section>
+
+  <section id="tab-sum" hidden>
+    <div id="summary"></div>
+    <div class="exportbox card">
+      <h3>Export Excel</h3>
+      <button id="exportYear" class="primary">Export ทั้งปี · <span id="exportYearLbl"></span></button>
+      <button id="exportMonth" class="ghost">Export เฉพาะเดือนนี้</button>
+      <p class="hint">ออกตามฟอร์มเดิม: แท็บละเดือน (ม.ค.–ธ.ค.) คอลัมน์ ลำดับ / วันที่ใบเสร็จ / ชื่อโรงแรม / สถานที่ / รายละเอียด / จำนวน (คืน) / ราคา/คืน / รวม / ส่งเบิก / ได้รับเงิน พร้อมสูตร =F*G และยอดรวมท้ายตาราง + แท็บ Data (บัญชีน้ำมัน)</p>
+    </div>
+  </section>
+
+  <section id="tab-set" hidden>
+    <form id="setForm" class="card form">
+      <h3>ข้อมูลผู้เบิก</h3>
+      <label>ชื่อ–นามสกุล (ใช้ตั้งชื่อไฟล์)<input name="name"></label>
+      <label>ชื่อรถ (รายการน้ำมัน)<input name="car" placeholder="Mazda"></label>
+      <label>สถานที่เริ่มต้นของรายการน้ำมัน<input name="fuelPlace" placeholder="กทม"></label>
+      <label>ค่าน้ำมันต่อครั้ง (ค่าเริ่มต้น)<input name="fuelAmt" type="number" inputmode="decimal" min="0"></label>
+      <label class="chk"><input name="autoLedger" type="checkbox"> ค่าเดินทางที่ได้รับเงินแล้ว ลงบัญชีน้ำมัน (+) อัตโนมัติ</label>
+    </form>
+    <div class="card form">
+      <h3>โรงแรมที่ใช้บ่อย</h3>
+      <p class="hint">จำจากรายการที่เคยกรอก — เลือกชื่อแล้วสถานที่และราคา/คืนเติมให้เอง ลบได้ถ้าไม่ใช้แล้ว</p>
+      <div id="hotelList" class="hotellist"></div>
+    </div>
+    <div class="card form">
+      <h3>ข้อมูล</h3>
+      <button type="button" id="loadSeed" class="ghost">ดึงข้อมูลเดือนเก่าจากไฟล์ต้นฉบับ</button>
+      <p class="hint" id="seedInfo"></p>
+      <label class="filebtn">นำเข้าจากไฟล์ Excel เดิม (.xlsx)<input type="file" id="importXlsx" accept=".xlsx"></label>
+      <p class="hint">อ่านทุกแท็บเดือน (ม.ค.–ธ.ค.) และแท็บ Data — เดือนที่นำเข้าจะแทนที่ข้อมูลเดือนเดียวกันในแอป</p>
+      <div class="row2">
+        <button type="button" id="backup" class="ghost">สำรองข้อมูล (.json)</button>
+        <label class="filebtn ghost">กู้คืน (.json)<input type="file" id="restore" accept=".json"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="ed">
+  <form method="dialog" id="edForm" class="form">
+    <div class="edhead"><b id="edTitle"></b><button value="cancel" class="x" aria-label="ปิด">×</button></div>
+    <div class="seg" id="edType">
+      <button type="button" data-t="hotel">ค่าห้องพัก</button>
+      <button type="button" data-t="car">ค่าเดินทาง</button>
+      <button type="button" data-t="fuel">น้ำมัน</button>
+      <button type="button" data-t="other">อื่นๆ</button>
+    </div>
+    <div class="row2">
+      <label>วันที่ในใบเสร็จ / บิล<input name="date" type="date"></label>
+      <label>อยู่ในแท็บเดือน<select name="month" id="edMonth"></select></label>
+    </div>
+    <div class="row2">
+      <label><span data-lbl="name">ชื่อโรงแรม</span><input name="name" list="hotelNames" autocomplete="off"></label>
+      <label>สถานที่<input name="place" list="placeNames" autocomplete="off"></label>
+    </div>
+    <datalist id="hotelNames"></datalist><datalist id="placeNames"></datalist>
+    <fieldset data-sec="hotel"><legend>วันที่เข้าพัก</legend>
+      <div class="row2"><label>เช็กอิน<input name="from" type="date"></label><label>เช็กเอาต์<input name="to" type="date"></label></div>
+    </fieldset>
+    <fieldset data-sec="car"><legend>ช่วงวันที่เดินทาง</legend>
+      <div class="row2"><label>จาก<input name="cfrom" type="date"></label><label>ถึง<input name="cto" type="date"></label></div>
+    </fieldset>
+    <label>รายละเอียด<input name="detail" placeholder="สร้างให้อัตโนมัติจากวันที่"></label>
+    <div class="row3">
+      <label><span data-lbl="qty">จำนวน (คืน)</span><input name="qty" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label><span data-lbl="price">ราคา/คืน</span><input name="price" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>รวม (บาท)<output id="edTotal">0</output></label>
+    </div>
+    <div class="row2">
+      <label>ส่งเบิก<span class="dt"><input name="sent" type="date"><button type="button" data-today="sent">วันนี้</button></span></label>
+      <label>ได้รับเงิน<span class="dt"><input name="paid" type="date"><button type="button" data-today="paid">วันนี้</button></span></label>
+    </div>
+    <div class="edfoot">
+      <button type="button" id="edDel" class="danger">ลบ</button>
+      <button type="button" id="edDup" class="ghost">ทำซ้ำ</button>
+      <button value="ok" class="primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ask"><form method="dialog"><p id="askMsg"></p><div class="edfoot"><button value="cancel" class="ghost">ยกเลิก</button><button value="ok" class="primary" id="askOk">ยืนยัน</button></div></form></dialog>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="seed-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
