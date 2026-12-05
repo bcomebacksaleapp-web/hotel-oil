@@ -480,7 +480,7 @@ function monthSheet(wb, y, m){
   const list = monthEntries(mkey(y, m)), last = Math.max(14, list.length + 1);
   for (let r = 2; r <= last; r++) {
     const e = list[r - 2], row = ws.getRow(r);
-    for (let c = 1; c <= 10; c++) { const cell = row.getCell(c); cell.font = FONT; cell.border = BOX; if (e) cell.fill = YELLOW; }
+    for (let c = 1; c <= 10; c++) { const cell = row.getCell(c); cell.font = FONT; cell.border = BOX; if (e && e.paid) cell.fill = YELLOW; } // yellow = paid rows only
     row.getCell(8).value = { formula: `F${r}*G${r}`, result: e ? total(e) : 0 };
     [2, 9, 10].forEach(c => { row.getCell(c).numFmt = DATE; row.getCell(c).alignment = { horizontal: 'center' }; });
     [7, 8].forEach(c => row.getCell(c).numFmt = NUM);
