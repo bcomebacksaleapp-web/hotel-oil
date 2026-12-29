@@ -96,7 +96,7 @@ function render(){
   $('#prange').textContent = `แท็บ “${MS[cur.m-1]}” · ไฟล์ Y${cur.y}`;
   if (tab === 'log') renderLog();
   if (tab === 'fuel') renderFuel();
-  if (tab === 'chart') renderChart();
+  if (tab === 'chart') { renderChart(); calcEst(); }
   if (tab === 'sum') renderSum();
   if (tab === 'set') renderSet();
 }
@@ -444,6 +444,42 @@ $('#chart').addEventListener('click', ev => { const c = ev.target.closest('.col'
 $('#ckind').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ckind = b.dataset.k; renderChart(); };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (tab === 'chart') renderChart(); }, 150); });
 $('#cmode').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; cmode = b.dataset.c; renderChart(); };
+
+/* ---------- Site expenses estimate ---------- */
+// fields left untouched follow the number of days / the recorded data; typed values are kept
+const estTyped = new Set();
+function estDefaults(days){
+  const rates = db.entries.filter(e => e.type === 'hotel' && e.price && !/fuel|น้ำมัน/i.test(e.name)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20).map(e => Number(e.price)).sort((a, b) => a - b); // median: lump-sum rows must not skew it
+  return {
+    estNights: Math.max(0, days - 1),
+    estRate: rates.length ? rates[Math.floor(rates.length / 2)] : 500,
+    estFills: days > 0 ? Math.max(1, Math.round(days / 7)) : 0,
+    estFuel: S().fuelAmt || 1400,
+  };
+}
+function calcEst(){
+  const num = id => Math.max(0, Number($('#' + id).value) || 0);
+  const days = num('estDays');
+  for (const [id, v] of Object.entries(estDefaults(days))) if (!estTyped.has(id)) $('#' + id).value = v;
+  const hotel = num('estNights') * num('estRate'), fuel = num('estFills') * num('estFuel'), toll = num('estToll');
+  const sub = hotel + fuel + toll, extra = Math.round(sub * num('estPct') / 100);
+  // reference only: monthly average of the shown year without "อื่นๆ", spread over 30 days
+  const list = db.entries.filter(e => e.month.startsWith(cur.y + '-') && e.type !== 'other' && total(e));
+  const months = new Set(list.map(e => e.month)).size;
+  const byAvg = months ? Math.round(list.reduce((a, e) => a + total(e), 0) / months / 30 * days) : 0;
+  const line = (label, v) => `<div><span>${label}</span><b>${fmt(v)}</b></div>`;
+  $('#estOut').innerHTML = line(`ค่าห้อง ${fmt(num('estNights'))} คืน × ${fmt(num('estRate'))}`, hotel)
+    + line(`น้ำมัน ${fmt(num('estFills'))} ครั้ง × ${fmt(num('estFuel'))}`, fuel)
+    + (toll ? line('ค่าทางด่วน', toll) : '') + (extra ? line(`เผื่อ ${fmt(num('estPct'))}%`, extra) : '')
+    + `<div class="sum"><span>งบประมาณ ${fmt(days)} วัน</span><b>${fmt(sub + extra)} บาท</b></div>`
+    + (byAvg ? `<p class="hint">เทียบค่าเฉลี่ยปี ${cur.y + 543} (ไม่รวม “อื่นๆ”, คิดเดือนละ 30 วัน): ${fmt(byAvg)} บาท</p>` : '');
+}
+$('#estCard').addEventListener('input', ev => {
+  const id = ev.target.id;
+  if (['estNights', 'estRate', 'estFills', 'estFuel'].includes(id)) ev.target.value === '' ? estTyped.delete(id) : estTyped.add(id);
+  if (ev.target.value !== '') calcEst();
+});
+$('#estCard').addEventListener('change', calcEst);
 
 /* ---------- settings ---------- */
 const setF = $('#setForm').elements;
