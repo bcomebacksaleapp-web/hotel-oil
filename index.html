@@ -38,6 +38,7 @@
         <button class="primary" data-add="hotel">+ ค่าห้องพัก</button>
         <button class="ghost" data-add="car">+ ค่าเดินทาง</button>
         <button class="ghost" data-add="fuel">+ น้ำมัน</button>
+        <button class="ghost" data-add="other">+ อื่นๆ</button>
       </div>
       <div class="filter" id="filter">
         <button data-f="all" class="on">ทั้งหมด</button>
@@ -144,6 +145,7 @@
       <label><span data-lbl="name">ชื่อโรงแรม</span><input name="name" list="hotelNames" autocomplete="off"></label>
       <label>สถานที่<input name="place" list="placeNames" autocomplete="off"></label>
     </div>
+    <div class="chips" id="otherChips" hidden></div>
     <datalist id="hotelNames"></datalist><datalist id="placeNames"></datalist>
     <fieldset data-sec="hotel"><legend>วันที่เข้าพัก</legend>
       <div class="row2"><label>เช็กอิน<input name="from" type="date"></label><label>เช็กเอาต์<input name="to" type="date"></label></div>

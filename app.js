@@ -8,8 +8,12 @@ const TYPES = {
   hotel: { label: 'ค่าห้องพัก', name: 'ชื่อโรงแรม', qty: 'จำนวน (คืน)', price: 'ราคา/คืน' },
   car:   { label: 'ค่าเดินทาง', name: 'รายการ',     qty: 'จำนวน',      price: 'จำนวนเงิน' },
   fuel:  { label: 'น้ำมัน',     name: 'รายการ',     qty: 'จำนวน (ครั้ง)', price: 'บาท/ครั้ง' },
-  other: { label: 'อื่นๆ',      name: 'รายการ',     qty: 'จำนวน',      price: 'ราคา/หน่วย' },
+  other: { label: 'อื่นๆ',      name: 'รายการ',     qty: 'จำนวน',      price: 'จำนวนเงิน' },
 };
+
+const OTHER_ITEMS = ['ตรวจสุขภาพประจำปี', 'ซ่อมบำรุงรถ (S)', 'ซ่อมบำรุงรถ (M)'];
+// preset items plus names already typed under "อื่นๆ"
+const otherNames = () => [...new Set([...OTHER_ITEMS, ...db.entries.filter(e => e.type === 'other' && e.name).map(e => e.name)])];
 
 /* ---------- data ---------- */
 let db = load();
@@ -171,9 +175,14 @@ function setType(t){
   $$('#edForm fieldset[data-sec]').forEach(f => f.hidden = f.dataset.sec !== t);
   for (const k of ['name', 'qty', 'price']) $(`[data-lbl="${k}"]`).textContent = TYPES[t][k];
   const book = hotelBook();
-  $('#hotelNames').innerHTML = (t === 'hotel' ? [...book.keys()] : ['Car', `น้ำมัน ${S().car}`]).map(n => `<option value="${esc(n)}">`).join('');
+  $('#hotelNames').innerHTML = (t === 'hotel' ? [...book.keys()] : t === 'other' ? otherNames() : ['Car', `น้ำมัน ${S().car}`]).map(n => `<option value="${esc(n)}">`).join('');
+  $('#otherChips').hidden = t !== 'other';
+  $('#otherChips').innerHTML = otherNames().map(n => `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');
   $('#placeNames').innerHTML = places().map(n => `<option value="${esc(n)}">`).join('');
 }
+$('#otherChips').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; F.name.value = b.dataset.n;
+  const last = db.entries.filter(e => e.type === 'other' && e.name === b.dataset.n).sort((a, c) => (a.date || '').localeCompare(c.date || '')).pop();
+  if (last) { F.price.value = last.price; F.place.value = last.place || ''; calcTotal(); } };
 $('#edType').onclick = ev => { const b = ev.target.closest('button'); if (!b) return;
   const prev = edType; setType(b.dataset.t);
   if (!edEntry && prev !== edType) applyDefaults(); regen(); };
@@ -362,7 +371,7 @@ function renderChart(){
   $$('#ckind button').forEach(b => b.classList.toggle('on', b.dataset.k === ckind));
   $('#clegend').innerHTML = ser.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')
     + (ckind === 'line' ? '<span><i style="background:var(--ink)"></i>รวม</span>' : '')
-    + (avg ? '<span><i style="background:none;border-top:1px dashed var(--mute);border-radius:0;height:0;width:14px"></i>เฉลี่ย</span>' : '');
+    + (avg ? `<span><i style="background:none;border-top:1px dashed var(--mute);border-radius:0;height:0;width:14px"></i>เฉลี่ย <b>${fmt(Math.round(avg))}</b> บาท/เดือน</span>` : '');
 
   // geometry
   $('#ctip').hidden = true;
@@ -551,7 +560,7 @@ function cellVal(c){ let v = c.value;
   return v; }
 const asKey = v => v instanceof Date ? `${v.getUTCFullYear()}-${pad(v.getUTCMonth()+1)}-${pad(v.getUTCDate())}` : '';
 const asStr = v => v == null ? '' : v instanceof Date ? asKey(v) : String(v).trim();
-function guessType(name){ if (/^car$/i.test(name)) return 'car'; if (/^น้ำมัน/.test(name)) return 'fuel'; return 'hotel'; }
+function guessType(name){ if (OTHER_ITEMS.includes(name) || /^(ตรวจสุขภาพ|ซ่อมบำรุง)/.test(name)) return 'other'; if (/^car$/i.test(name)) return 'car'; if (/^น้ำมัน/.test(name)) return 'fuel'; return 'hotel'; }
 async function importBuf(buf, fname = ''){
   if (!needExcel()) return;
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
