@@ -1,4 +1,4 @@
-const V = 'hotelclaim-v20';
+const V = 'hotelclaim-v21';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'seed-data.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())));
