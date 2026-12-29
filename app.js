@@ -463,13 +463,13 @@ const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step
 const EST_LISTS = {
   estDays: range(1, 90), estNights: range(0, 90), estRate: range(300, 650, 50), estFills: range(0, 20),
   estFuel: range(500, 3000, 100), estToll: [...range(0, 1000, 50), ...range(1200, 5000, 200)], estPct: range(0, 30, 5),
-  estEngN: range(0, 10), estEngRate: [...range(0, 5000, 100), ...range(5500, 10000, 500)], estGen: range(13, 31),
+  estEngN: range(0, 10), estEngRate: [...range(0, 5000, 100), ...range(5500, 10000, 500)], estGen: range(13, 50),
 };
 const EST_START = { estDays: 10, estToll: 0, estPct: 10, estEngN: 1 };
 // company rates: not guessed (start at 0), remembered in this browser once chosen
 const EST_SAVED = { estEngRate: 'engRate' };
-// General expenses as % of Site expenses: quotations run 13-31% by job type, default is the top
-const GEN_MIN = 13, GEN_MAX = 31;
+// General expenses as % of Site expenses: quotations run 13-50% by job type, default is structural work
+const GEN_MIN = 13, GEN_MAX = 50, GEN_DEFAULT = 31;
 const syncJob = () => { const v = $('#estGen').value; $('#estJob').value = [...$('#estJob').options].some(o => o.value === v) ? v : ''; };
 // select an option, adding it first when the value (e.g. a recorded room rate) is not in the list
 function pick(id, v){
@@ -484,7 +484,7 @@ function pick(id, v){
 function calcEst(){
   for (const [id, v] of Object.entries(EST_START)) if (!$('#' + id).options.length) pick(id, v);
   for (const [id, key] of Object.entries(EST_SAVED)) if (!$('#' + id).options.length) pick(id, Number(S()[key]) || 0);
-  if (!$('#estGen').options.length) { const g = Number(S().genPct); pick('estGen', g >= GEN_MIN && g <= GEN_MAX ? g : GEN_MAX); syncJob(); }
+  if (!$('#estGen').options.length) { const g = Number(S().genPct); pick('estGen', g >= GEN_MIN && g <= GEN_MAX ? g : GEN_DEFAULT); syncJob(); }
   const num = id => Math.max(0, Number($('#' + id).value) || 0);
   const days = num('estDays');
   for (const [id, v] of Object.entries(estDefaults(days))) if (!estTyped.has(id)) pick(id, v);
