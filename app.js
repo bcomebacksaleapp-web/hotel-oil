@@ -448,12 +448,14 @@ $('#cmode').onclick = ev => { const b = ev.target.closest('button'); if (!b) ret
 /* ---------- Site expenses estimate ---------- */
 // fields left untouched follow the number of days / the recorded data; typed values are kept
 const estTyped = new Set();
+// perWeek > 0: work that many days, then drive back home (one round trip and one refill per week)
+function estTrips(days){ const perWeek = Number($('#estTrip').value); return days <= 0 ? 0 : perWeek ? Math.ceil(days / perWeek) : 1; }
 function estDefaults(days){
   const rates = db.entries.filter(e => e.type === 'hotel' && e.price && !/fuel|น้ำมัน/i.test(e.name)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20).map(e => Number(e.price)).sort((a, b) => a - b); // median: lump-sum rows must not skew it
   return {
-    estNights: Math.max(0, days - 1),
+    estNights: Math.max(0, days - estTrips(days)),
     estRate: rates.length ? rates[Math.floor(rates.length / 2)] : 500,
-    estFills: days > 0 ? Math.max(1, Math.round(days / 7)) : 0,
+    estFills: days <= 0 ? 0 : Number($('#estTrip').value) ? estTrips(days) : Math.max(1, Math.round(days / 7)),
     estFuel: S().fuelAmt || 1400,
   };
 }
@@ -485,17 +487,22 @@ function calcEst(){
   const months = new Set(list.map(e => e.month)).size;
   const byAvg = months ? Math.round(list.reduce((a, e) => a + total(e), 0) / months / 30 * days) : 0;
   const line = (label, v) => `<div><span>${label}</span><b>${fmt(v)}</b></div>`;
-  $('#estOut').innerHTML = line(`ค่าห้อง ${fmt(num('estNights'))} คืน × ${fmt(num('estRate'))}`, hotel)
+  const trips = estTrips(days);
+  $('#estOut').innerHTML = (Number($('#estTrip').value) ? `<div><span>เดินทางไป–กลับบ้าน</span><b>${fmt(trips)} รอบ</b></div>` : '') + line(`ค่าห้อง ${fmt(num('estNights'))} คืน × ${fmt(num('estRate'))}`, hotel)
     + line(`น้ำมัน ${fmt(num('estFills'))} ครั้ง × ${fmt(num('estFuel'))}`, fuel)
     + (toll ? line('ค่าทางด่วน', toll) : '') + (extra ? line(`เผื่อ ${fmt(num('estPct'))}%`, extra) : '')
     + `<div class="sum"><span>งบประมาณ ${fmt(days)} วัน</span><b>${fmt(sub + extra)} บาท</b></div>`
     + (byAvg ? `<p class="hint">เทียบค่าเฉลี่ยปี ${cur.y + 543} (ไม่รวม “อื่นๆ”, คิดเดือนละ 30 วัน): ${fmt(byAvg)} บาท</p>` : '');
 }
 $('#estCard').addEventListener('change', ev => {
+  if (ev.target.id === 'estTrip') { estTyped.delete('estNights'); estTyped.delete('estFills'); }
   if (['estNights', 'estRate', 'estFills', 'estFuel'].includes(ev.target.id)) estTyped.add(ev.target.id);
   calcEst();
 });
-$('#estReset').onclick = () => { estTyped.clear(); for (const [id, v] of Object.entries(EST_START)) pick(id, v); calcEst(); };
+// random 1-30 days; nights and refills follow, chosen rates are kept
+$('#estRandom').onclick = () => { const old = Number($('#estDays').value); let d; do { d = 1 + Math.floor(Math.random() * 30); } while (d === old);
+  estTyped.delete('estNights'); estTyped.delete('estFills'); pick('estDays', d); calcEst(); };
+$('#estReset').onclick = () => { estTyped.clear(); $('#estTrip').value = '6'; for (const [id, v] of Object.entries(EST_START)) pick(id, v); calcEst(); };
 
 /* ---------- settings ---------- */
 const setF = $('#setForm').elements;

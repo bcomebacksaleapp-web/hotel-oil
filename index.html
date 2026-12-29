@@ -91,6 +91,11 @@
       <h3>คำนวณ Site expenses</h3>
       <div class="row3">
         <label>จำนวนวันทำงาน<select id="estDays"></select></label>
+        <label>การกลับบ้าน<select id="estTrip">
+          <option value="6">ทำ 6 วัน/สัปดาห์ แล้วกลับ</option>
+          <option value="5">ทำ 5 วัน/สัปดาห์ แล้วกลับ</option>
+          <option value="0">ค้างยาวจนจบงาน</option>
+        </select></label>
         <label>ค้างกี่คืน<select id="estNights"></select></label>
         <label>ค่าห้อง/คืน<select id="estRate"></select></label>
         <label>เติมน้ำมันกี่ครั้ง<select id="estFills"></select></label>
@@ -98,6 +103,7 @@
         <label>ค่าทางด่วนรวม<select id="estToll"></select></label>
         <label>เผื่อ (%)<select id="estPct"></select></label>
       </div>
+      <button type="button" class="primary" id="estRandom">สุ่มจำนวนวัน</button>
       <button type="button" class="ghost" id="estReset">คืนค่าอัตโนมัติ</button>
       <div id="estOut" class="estout" aria-live="polite"></div>
     </div>
