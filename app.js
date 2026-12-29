@@ -454,14 +454,14 @@ function estDefaults(days){
   const rates = db.entries.filter(e => e.type === 'hotel' && e.price && !/fuel|น้ำมัน/i.test(e.name)).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 20).map(e => Number(e.price)).sort((a, b) => a - b); // median: lump-sum rows must not skew it
   return {
     estNights: Math.max(0, days - estTrips(days)),
-    estRate: rates.length ? rates[Math.floor(rates.length / 2)] : 500,
+    estRate: Math.min(650, rates.length ? rates[Math.floor(rates.length / 2)] : 500), // budget ceiling per night
     estFills: days <= 0 ? 0 : Number($('#estTrip').value) ? estTrips(days) : Math.max(1, Math.round(days / 7)),
     estFuel: S().fuelAmt || 1400,
   };
 }
 const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
 const EST_LISTS = {
-  estDays: range(1, 90), estNights: range(0, 90), estRate: range(300, 2000, 50), estFills: range(0, 20),
+  estDays: range(1, 90), estNights: range(0, 90), estRate: range(300, 650, 50), estFills: range(0, 20),
   estFuel: range(500, 3000, 100), estToll: [...range(0, 1000, 50), ...range(1200, 5000, 200)], estPct: range(0, 30, 5),
 };
 const EST_START = { estDays: 10, estToll: 0, estPct: 10 };
