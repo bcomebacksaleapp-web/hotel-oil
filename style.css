@@ -74,6 +74,7 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 110px}
 .estout{border-top:1px solid var(--line);padding-top:8px;font-variant-numeric:tabular-nums}
 .estout div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
 .estout .sum{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-size:17px;color:var(--acc);font-weight:700}
+.estout .sub{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-weight:700}
 .estout .hint{margin:8px 0 0}
 #estReset,#estRandom{margin:0 6px 10px 0}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}

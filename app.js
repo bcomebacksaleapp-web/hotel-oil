@@ -463,8 +463,11 @@ const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step
 const EST_LISTS = {
   estDays: range(1, 90), estNights: range(0, 90), estRate: range(300, 650, 50), estFills: range(0, 20),
   estFuel: range(500, 3000, 100), estToll: [...range(0, 1000, 50), ...range(1200, 5000, 200)], estPct: range(0, 30, 5),
+  estEngN: range(0, 10), estEngRate: [...range(0, 5000, 100), ...range(5500, 10000, 500)], estGen: range(0, 30),
 };
-const EST_START = { estDays: 10, estToll: 0, estPct: 10 };
+const EST_START = { estDays: 10, estToll: 0, estPct: 10, estEngN: 1 };
+// company rates: not guessed (start at 0), remembered in this browser once chosen
+const EST_SAVED = { estEngRate: 'engRate', estGen: 'genPct' };
 // select an option, adding it first when the value (e.g. a recorded room rate) is not in the list
 function pick(id, v){
   const el = $('#' + id);
@@ -477,26 +480,34 @@ function pick(id, v){
 }
 function calcEst(){
   for (const [id, v] of Object.entries(EST_START)) if (!$('#' + id).options.length) pick(id, v);
+  for (const [id, key] of Object.entries(EST_SAVED)) if (!$('#' + id).options.length) pick(id, Number(S()[key]) || 0);
   const num = id => Math.max(0, Number($('#' + id).value) || 0);
   const days = num('estDays');
   for (const [id, v] of Object.entries(estDefaults(days))) if (!estTyped.has(id)) pick(id, v);
   const hotel = num('estNights') * num('estRate'), fuel = num('estFills') * num('estFuel'), toll = num('estToll');
-  const sub = hotel + fuel + toll, extra = Math.round(sub * num('estPct') / 100);
+  const eng = num('estEngN') * num('estEngRate') * days;
+  const sub = hotel + fuel + toll + eng, extra = Math.round(sub * num('estPct') / 100);
   // reference only: monthly average of the shown year without "อื่นๆ", spread over 30 days
   const list = db.entries.filter(e => e.month.startsWith(cur.y + '-') && e.type !== 'other' && total(e));
   const months = new Set(list.map(e => e.month)).size;
   const byAvg = months ? Math.round(list.reduce((a, e) => a + total(e), 0) / months / 30 * days) : 0;
   const line = (label, v) => `<div><span>${label}</span><b>${fmt(v)}</b></div>`;
   const trips = estTrips(days);
+  const gen = Math.round((sub + extra) * num('estGen') / 100);
   $('#estOut').innerHTML = (Number($('#estTrip').value) ? `<div><span>เดินทางไป–กลับบ้าน</span><b>${fmt(trips)} รอบ</b></div>` : '') + line(`ค่าห้อง ${fmt(num('estNights'))} คืน × ${fmt(num('estRate'))}`, hotel)
     + line(`น้ำมัน ${fmt(num('estFills'))} ครั้ง × ${fmt(num('estFuel'))}`, fuel)
-    + (toll ? line('ค่าทางด่วน', toll) : '') + (extra ? line(`เผื่อ ${fmt(num('estPct'))}%`, extra) : '')
-    + `<div class="sum"><span>งบประมาณ ${fmt(days)} วัน</span><b>${fmt(sub + extra)} บาท</b></div>`
+    + (toll ? line('ค่าทางด่วน', toll) : '')
+    + line(`วิศวกรคุมงาน ${fmt(num('estEngN'))} คน × ${fmt(days)} วัน × ${fmt(num('estEngRate'))}`, eng) + (extra ? line(`เผื่อ ${fmt(num('estPct'))}%`, extra) : '')
+    + `<div class="sub"><span>Site expenses</span><b>${fmt(sub + extra)}</b></div>`
+    + line(`General expenses ${fmt(num('estGen'))}%`, gen)
+    + `<div class="sum"><span>งบประมาณรวม ${fmt(days)} วัน</span><b>${fmt(sub + extra + gen)} บาท</b></div>`
+    + (eng || !num('estEngN') ? '' : '<p class="hint">ยังไม่ได้เลือกค่าวิศวกร/คน/วัน — ยอดนี้ยังไม่รวมค่าวิศวกร</p>')
     + (byAvg ? `<p class="hint">เทียบค่าเฉลี่ยปี ${cur.y + 543} (ไม่รวม “อื่นๆ”, คิดเดือนละ 30 วัน): ${fmt(byAvg)} บาท</p>` : '');
 }
 $('#estCard').addEventListener('change', ev => {
   if (ev.target.id === 'estTrip') { estTyped.delete('estNights'); estTyped.delete('estFills'); }
   if (['estNights', 'estRate', 'estFills', 'estFuel'].includes(ev.target.id)) estTyped.add(ev.target.id);
+  if (EST_SAVED[ev.target.id]) { S()[EST_SAVED[ev.target.id]] = Number(ev.target.value); save(); }
   calcEst();
 });
 // random 1-30 days; nights and refills follow, chosen rates are kept
