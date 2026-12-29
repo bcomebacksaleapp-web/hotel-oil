@@ -90,14 +90,15 @@
     <div class="card form" id="estCard">
       <h3>คำนวณ Site expenses</h3>
       <div class="row3">
-        <label>จำนวนวันทำงาน<input type="number" inputmode="numeric" min="1" step="1" id="estDays" value="10"></label>
-        <label>ค้างกี่คืน<input type="number" inputmode="numeric" min="0" step="1" id="estNights"></label>
-        <label>ค่าห้อง/คืน<input type="number" inputmode="decimal" min="0" id="estRate"></label>
-        <label>เติมน้ำมันกี่ครั้ง<input type="number" inputmode="numeric" min="0" step="1" id="estFills"></label>
-        <label>ค่าน้ำมัน/ครั้ง<input type="number" inputmode="decimal" min="0" id="estFuel"></label>
-        <label>ค่าทางด่วนรวม<input type="number" inputmode="decimal" min="0" id="estToll" value="0"></label>
-        <label>เผื่อ (%)<input type="number" inputmode="decimal" min="0" id="estPct" value="10"></label>
+        <label>จำนวนวันทำงาน<select id="estDays"></select></label>
+        <label>ค้างกี่คืน<select id="estNights"></select></label>
+        <label>ค่าห้อง/คืน<select id="estRate"></select></label>
+        <label>เติมน้ำมันกี่ครั้ง<select id="estFills"></select></label>
+        <label>ค่าน้ำมัน/ครั้ง<select id="estFuel"></select></label>
+        <label>ค่าทางด่วนรวม<select id="estToll"></select></label>
+        <label>เผื่อ (%)<select id="estPct"></select></label>
       </div>
+      <button type="button" class="ghost" id="estReset">คืนค่าอัตโนมัติ</button>
       <div id="estOut" class="estout" aria-live="polite"></div>
     </div>
     <div class="card"><h3>ตารางข้อมูล</h3><div class="tablewrap" id="ctable"></div></div>

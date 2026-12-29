@@ -457,10 +457,27 @@ function estDefaults(days){
     estFuel: S().fuelAmt || 1400,
   };
 }
+const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
+const EST_LISTS = {
+  estDays: range(1, 90), estNights: range(0, 90), estRate: range(300, 2000, 50), estFills: range(0, 20),
+  estFuel: range(500, 3000, 100), estToll: [...range(0, 1000, 50), ...range(1200, 5000, 200)], estPct: range(0, 30, 5),
+};
+const EST_START = { estDays: 10, estToll: 0, estPct: 10 };
+// select an option, adding it first when the value (e.g. a recorded room rate) is not in the list
+function pick(id, v){
+  const el = $('#' + id);
+  if (!el.options.length) el.innerHTML = EST_LISTS[id].map(n => `<option value="${n}">${fmt(n)}</option>`).join('');
+  if (![...el.options].some(o => Number(o.value) === v)) {
+    const next = [...el.options].find(o => Number(o.value) > v);
+    el.add(new Option(fmt(v), v), next || null);
+  }
+  el.value = String(v);
+}
 function calcEst(){
+  for (const [id, v] of Object.entries(EST_START)) if (!$('#' + id).options.length) pick(id, v);
   const num = id => Math.max(0, Number($('#' + id).value) || 0);
   const days = num('estDays');
-  for (const [id, v] of Object.entries(estDefaults(days))) if (!estTyped.has(id)) $('#' + id).value = v;
+  for (const [id, v] of Object.entries(estDefaults(days))) if (!estTyped.has(id)) pick(id, v);
   const hotel = num('estNights') * num('estRate'), fuel = num('estFills') * num('estFuel'), toll = num('estToll');
   const sub = hotel + fuel + toll, extra = Math.round(sub * num('estPct') / 100);
   // reference only: monthly average of the shown year without "อื่นๆ", spread over 30 days
@@ -474,12 +491,11 @@ function calcEst(){
     + `<div class="sum"><span>งบประมาณ ${fmt(days)} วัน</span><b>${fmt(sub + extra)} บาท</b></div>`
     + (byAvg ? `<p class="hint">เทียบค่าเฉลี่ยปี ${cur.y + 543} (ไม่รวม “อื่นๆ”, คิดเดือนละ 30 วัน): ${fmt(byAvg)} บาท</p>` : '');
 }
-$('#estCard').addEventListener('input', ev => {
-  const id = ev.target.id;
-  if (['estNights', 'estRate', 'estFills', 'estFuel'].includes(id)) ev.target.value === '' ? estTyped.delete(id) : estTyped.add(id);
-  if (ev.target.value !== '') calcEst();
+$('#estCard').addEventListener('change', ev => {
+  if (['estNights', 'estRate', 'estFills', 'estFuel'].includes(ev.target.id)) estTyped.add(ev.target.id);
+  calcEst();
 });
-$('#estCard').addEventListener('change', calcEst);
+$('#estReset').onclick = () => { estTyped.clear(); for (const [id, v] of Object.entries(EST_START)) pick(id, v); calcEst(); };
 
 /* ---------- settings ---------- */
 const setF = $('#setForm').elements;
